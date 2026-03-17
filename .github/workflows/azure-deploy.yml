@@ -42,7 +42,7 @@ jobs:
 
       - name: Build frontend
         run: npm run build
-        working-directory: frontend
+        working-directory: app
         env:
           VITE_MSAL_CLIENT_ID: ${{ secrets.VITE_MSAL_CLIENT_ID }}
           VITE_MSAL_TENANT_ID: ${{ secrets.VITE_MSAL_TENANT_ID }}
@@ -85,15 +85,15 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: app/package-lock.json
 
       - name: Install frontend deps
         run: npm ci
-        working-directory: frontend
+        working-directory: app
 
       - name: Build frontend (production)
         run: npm run build
-        working-directory: frontend
+        working-directory: app
         env:
           VITE_MSAL_CLIENT_ID: ${{ secrets.VITE_MSAL_CLIENT_ID }}
           VITE_MSAL_TENANT_ID: ${{ secrets.VITE_MSAL_TENANT_ID }}
@@ -105,7 +105,7 @@ jobs:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           repo_token:                      ${{ secrets.GITHUB_TOKEN }}
           action:                          upload
-          app_location:                    frontend
+          app_location:                    app
           api_location:                    api
           output_location:                 dist
           skip_app_build:                  true   # already built above with correct env vars
@@ -131,11 +131,11 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: app/package-lock.json
 
       - name: Install and build frontend
         run: npm ci && npm run build
-        working-directory: frontend
+        working-directory: app
         env:
           VITE_MSAL_CLIENT_ID: ${{ secrets.VITE_MSAL_CLIENT_ID }}
           VITE_MSAL_TENANT_ID: ${{ secrets.VITE_MSAL_TENANT_ID }}
@@ -146,7 +146,7 @@ jobs:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           repo_token:                      ${{ secrets.GITHUB_TOKEN }}
           action:                          upload
-          app_location:                    frontend
+          app_location:                    app
           api_location:                    api
           output_location:                 dist
           skip_app_build:                  true
