@@ -3,8 +3,6 @@
 // Environment variables (VITE_MSAL_*) are injected at Vite build time and
 // are safe to expose in the browser — they identify the app, not a secret.
 
-import { PublicClientApplication } from "@azure/msal-browser";
-
 const clientId = import.meta.env.VITE_MSAL_CLIENT_ID  || "";
 const tenantId = import.meta.env.VITE_MSAL_TENANT_ID  || "";
 const authority =
@@ -46,12 +44,28 @@ export const apiScopes = {
 export const loginRequest = { scopes: ["openid", "profile", "email"] };
 
 // Singleton — created once, imported everywhere
-export const msalInstance = new PublicClientApplication(msalConfig);
+let _msalInstance = null;
+
+// Factory to create MSAL instance lazily. Caller should only call this when
+// running in non-local auth mode. Using dynamic import avoids bundling
+// @azure/msal-browser into local-mode builds where it's not needed.
+export async function getMsalInstance() {
+  if (_msalInstance) return _msalInstance;
+  const { PublicClientApplication } = await import("@azure/msal-browser");
+  _msalInstance = new PublicClientApplication(msalConfig);
+  return _msalInstance;
+}
 
 // Handle redirect callback and pre-set active account if already signed in
 export async function initMsal() {
+  const msalInstance = await getMsalInstance();
   await msalInstance.initialize();
   await msalInstance.handleRedirectPromise().catch(console.error);
   const accounts = msalInstance.getAllAccounts();
   if (accounts.length > 0) msalInstance.setActiveAccount(accounts[0]);
+}
+
+// Export accessor for other modules that need the instance
+export function msalInstanceAccessor() {
+  return _msalInstance;
 }

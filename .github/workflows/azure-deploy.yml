@@ -44,8 +44,7 @@ jobs:
         run: npm run build
         working-directory: app
         env:
-          VITE_MSAL_CLIENT_ID: ${{ secrets.VITE_MSAL_CLIENT_ID }}
-          VITE_MSAL_TENANT_ID: ${{ secrets.VITE_MSAL_TENANT_ID }}
+          VITE_AUTH_MODE: local
 
       # ── API ───────────────────────────────────────────────────────────────
       - name: Setup Node ${{ env.NODE_VERSION }} (API)
@@ -95,8 +94,7 @@ jobs:
         run: npm run build
         working-directory: app
         env:
-          VITE_MSAL_CLIENT_ID: ${{ secrets.VITE_MSAL_CLIENT_ID }}
-          VITE_MSAL_TENANT_ID: ${{ secrets.VITE_MSAL_TENANT_ID }}
+          VITE_AUTH_MODE: local
 
       - name: Deploy to Azure Static Web Apps
         id:   swa
@@ -137,8 +135,7 @@ jobs:
         run: npm ci && npm run build
         working-directory: app
         env:
-          VITE_MSAL_CLIENT_ID: ${{ secrets.VITE_MSAL_CLIENT_ID }}
-          VITE_MSAL_TENANT_ID: ${{ secrets.VITE_MSAL_TENANT_ID }}
+          VITE_AUTH_MODE: local
 
       - name: Deploy PR preview
         uses: Azure/static-web-apps-deploy@v1

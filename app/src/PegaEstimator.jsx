@@ -3737,7 +3737,8 @@ async function _apiFetch(path, opts = {}) {
   } else {
     // Azure AD mode: acquire token silently via MSAL
     try {
-      const { msalInstance, apiScopes } = await import("./msalConfig.js");
+      const { getMsalInstance, apiScopes } = await import("./msalConfig.js");
+      const msalInstance = await getMsalInstance();
       const accts = msalInstance.getAllAccounts();
       if (accts.length) {
         const r = await msalInstance.acquireTokenSilent({ ...apiScopes, account: accts[0] });
