@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(func --version)",
+      "Bash(curl -s http://localhost:7071/api/auth/seed -X POST)",
+      "Bash(netstat -ano)",
+      "Bash(tasklist /FI \"PID eq 31776\" /FO LIST)",
+      "Bash(curl -v http://localhost:7071/api/auth/seed -X POST)",
+      "Bash(curl -s http://localhost:7071/)",
+      "Bash(cmd.exe /c \"taskkill /PID 31776 /F\")",
+      "Bash(cmd.exe /c \"taskkill /PID 31776 /F 2>&1\")",
+      "Bash(curl -s -X POST http://localhost:7071/api/auth/seed)",
+      "Bash(powershell.exe -Command \"Stop-Process -Id 31776 -Force; Write-Host ''Killed 31776''\")",
+      "Bash(cmd.exe /c \"taskkill /F /IM func.exe /T 2>&1 & taskkill /F /PID 31776 2>&1 & exit 0\")",
+      "Bash(npm install)",
+      "Bash(curl -s -X POST http://localhost:7071/api/auth/login -H \"Content-Type: application/json\" -d \"{\"\"email\"\":\"\"admin@cognizant.com\"\",\"\"password\"\":\"\"Admin123!\"\"}\")",
+      "Bash(az account show)",
+      "Bash(powershell.exe -Command \"Get-Command az -ErrorAction SilentlyContinue; Get-Module -ListAvailable Az.CosmosDB -ErrorAction SilentlyContinue | Select-Object Name,Version\")",
+      "Bash(winget install Microsoft.AzureCLI --silent)",
+      "Bash(node -e \":*)",
+      "Bash(cmd.exe /c \"taskkill /F /IM node.exe 2>&1 & exit 0\")",
+      "Bash(npm install pdf-parse --save)"
+    ]
+  }
+}

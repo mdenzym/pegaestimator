@@ -1,0 +1,167 @@
+name: Deploy — Pega Estimator to Azure
+
+# Triggers
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types:    [opened, synchronize, reopened, closed]
+  workflow_dispatch:   # manual trigger from GitHub UI
+
+# Required GitHub secrets:
+#   AZURE_STATIC_WEB_APPS_API_TOKEN  — from Bicep output deployToken
+#   VITE_MSAL_CLIENT_ID              — Azure AD app registration client ID
+#   VITE_MSAL_TENANT_ID              — Azure AD tenant ID
+
+env:
+  NODE_VERSION: '18'
+
+# ── Build + test (every push and PR) ─────────────────────────────────────────
+jobs:
+  build_and_test:
+    name: Build & Test
+    if: github.event_name != 'pull_request' || github.event.action != 'closed'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── Frontend ──────────────────────────────────────────────────────────
+      - name: Setup Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: frontend
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend
+        env:
+          VITE_MSAL_CLIENT_ID: ${{ secrets.VITE_MSAL_CLIENT_ID }}
+          VITE_MSAL_TENANT_ID: ${{ secrets.VITE_MSAL_TENANT_ID }}
+
+      # ── API ───────────────────────────────────────────────────────────────
+      - name: Setup Node ${{ env.NODE_VERSION }} (API)
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Install API deps
+        run: npm ci
+        working-directory: api
+
+      - name: Run API tests
+        run: npm test --if-present
+        working-directory: api
+
+  # ── Deploy to production (push to main only) ─────────────────────────────
+  deploy_production:
+    name: Deploy → Production
+    needs: build_and_test
+    if: >
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    environment:
+      name: production
+      url:  ${{ steps.swa.outputs.static_web_app_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: frontend
+
+      - name: Build frontend (production)
+        run: npm run build
+        working-directory: frontend
+        env:
+          VITE_MSAL_CLIENT_ID: ${{ secrets.VITE_MSAL_CLIENT_ID }}
+          VITE_MSAL_TENANT_ID: ${{ secrets.VITE_MSAL_TENANT_ID }}
+
+      - name: Deploy to Azure Static Web Apps
+        id:   swa
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          repo_token:                      ${{ secrets.GITHUB_TOKEN }}
+          action:                          upload
+          app_location:                    frontend
+          api_location:                    api
+          output_location:                 dist
+          skip_app_build:                  true   # already built above with correct env vars
+
+  # ── PR preview environment ────────────────────────────────────────────────
+  deploy_preview:
+    name: Deploy → PR Preview
+    needs: build_and_test
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.action != 'closed'
+    runs-on: ubuntu-latest
+
+    environment:
+      name: preview
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install and build frontend
+        run: npm ci && npm run build
+        working-directory: frontend
+        env:
+          VITE_MSAL_CLIENT_ID: ${{ secrets.VITE_MSAL_CLIENT_ID }}
+          VITE_MSAL_TENANT_ID: ${{ secrets.VITE_MSAL_TENANT_ID }}
+
+      - name: Deploy PR preview
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          repo_token:                      ${{ secrets.GITHUB_TOKEN }}
+          action:                          upload
+          app_location:                    frontend
+          api_location:                    api
+          output_location:                 dist
+          skip_app_build:                  true
+
+  # ── Clean up PR preview on close ─────────────────────────────────────────
+  close_preview:
+    name: Close PR Preview
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Close preview environment
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action:                          close

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env.local
+.env.*.local
+api/local.settings.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Azure
+*.sppkg

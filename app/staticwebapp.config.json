@@ -1,0 +1,27 @@
+{
+  "$schema": "https://aka.ms/staticwebapp.config.json",
+
+  "navigationFallback": {
+    "rewrite":  "/index.html",
+    "exclude":  ["/api/*", "/assets/*", "*.js", "*.css", "*.map", "*.ico", "*.png", "*.svg"]
+  },
+
+  "routes": [
+    { "route": "/api/*",  "allowedRoles": ["authenticated"] },
+    { "route": "/*",      "allowedRoles": ["anonymous"]     }
+  ],
+
+  "responseOverrides": {
+    "401": { "redirect": "/.auth/login/aad", "statusCode": 302 }
+  },
+
+  "globalHeaders": {
+    "X-Content-Type-Options":  "nosniff",
+    "X-Frame-Options":         "SAMEORIGIN",
+    "X-XSS-Protection":        "1; mode=block",
+    "Referrer-Policy":         "strict-origin-when-cross-origin",
+    "Cache-Control":           "no-store, must-revalidate"
+  },
+
+  "mimeTypes": { ".json": "application/json" }
+}
